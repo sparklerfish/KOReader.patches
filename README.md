@@ -39,6 +39,7 @@ Updates Project: Title/Cover Browser frontlight widget in real time when frontli
 Keeps the text of EPUBs and other reflowable books on a grid of whole lines, so every full page ends at the same place instead of leaving a different sliver of empty space at the bottom.
 
 * **Requires:** KOReader v2026.07.2-26 (nightly of 2026-08-03) or later. On older versions the patch won't load, and Patch Management marks it with ⚠.
+* **Settings:** Toggle per book via the bottom menu: Page view tab -> Snap Line Height (on by default). Long-press on or off to set it as the default.
 * **Features:**
   * Rounds vertical margins, padding and spacer heights to whole lines. This covers KOReader's stylesheet, the book's own styles and your style tweaks.
   * Gives all text the same line height. Larger headings take up two or more whole lines.
