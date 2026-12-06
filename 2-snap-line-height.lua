@@ -17,9 +17,13 @@ if (Version:getNormalizedCurrentVersion() or 0) < Version:getNormalizedVersion(O
         .. (Version:getCurrentRevision() or "an unknown version"), 0)
 end
 
+local CreOptions = require("ui/data/creoptions")
+local Event = require("ui/event")
+local Notification = require("ui/widget/notification")
 local ReaderRolling = require("apps/reader/modules/readerrolling")
 local ReaderStyleTweak = require("apps/reader/modules/readerstyletweak")
 local Screen = require("device").screen
+local optionsutil = require("ui/data/optionsutil")
 local util = require("util")
 
 local SMALLEST_SPACING_IN_LINES_KEPT_AS_A_FULL_LINE = 0.3
@@ -727,10 +731,43 @@ local function lineGridInputs(style_tweak, tweaks_css)
     }, "\n")
 end
 
+local function addBottomMenuToggle()
+    for _, tab in ipairs(CreOptions) do
+        for position, option in ipairs(tab.options) do
+            if option.name == "line_spacing" then
+                table.insert(tab.options, position + 1, {
+                    name = "snap_line_height",
+                    name_text = "Snap Line Height",
+                    toggle = { "off", "on" },
+                    values = { 0, 1 },
+                    default_value = 1,
+                    args = { false, true },
+                    event = "ToggleSnapLineHeight",
+                    name_text_hold_callback = optionsutil.showValues,
+                    help_text = "Keep text on a grid of whole lines, so pages don't end with a partial line's worth of leftover space.",
+                })
+                return
+            end
+        end
+    end
+end
+addBottomMenuToggle()
+
+local function isLineGridEnabled(style_tweak)
+    return style_tweak.line_grid_document_is_loaded and style_tweak.ui.document.configurable.snap_line_height ~= 0
+end
+
+function ReaderStyleTweak:onToggleSnapLineHeight(enabled)
+    self.ui.document:setStyleSheet(self.ui.typeset.css, self:getCssText())
+    self.ui:handleEvent(Event:new("UpdatePos"))
+    Notification:notify(enabled and "Enabled snapped line height." or "Disabled snapped line height.")
+    return true
+end
+
 local original_getCssText = ReaderStyleTweak.getCssText
 function ReaderStyleTweak:getCssText()
     local tweaks_css = original_getCssText(self)
-    if not self.line_grid_document_is_loaded then
+    if not isLineGridEnabled(self) then
         return tweaks_css
     end
     local inputs = lineGridInputs(self, tweaks_css)
@@ -743,7 +780,7 @@ function ReaderStyleTweak:getCssText()
 end
 
 function ReaderStyleTweak:refreshLineGrid()
-    if self.line_grid_document_is_loaded and self.line_grid_css_built_for ~= lineGridInputs(self, original_getCssText(self)) then
+    if isLineGridEnabled(self) and self.line_grid_css_built_for ~= lineGridInputs(self, original_getCssText(self)) then
         self.ui.document:setStyleSheet(self.ui.typeset.css, self:getCssText())
     end
 end
